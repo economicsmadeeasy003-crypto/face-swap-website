@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Video Face Swap</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6fb;
+      color: #222;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 25px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: #5b45e8;
+      color: white;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      background: #aaa;
+    }
+
+    #status {
+      text-align: center;
+      margin-top: 18px;
+      font-weight: bold;
+    }
+
+    video {
+      width: 100%;
+      margin-top: 15px;
+      border-radius: 12px;
+      display: none;
+    }
+
+    .download {
+      display: none;
+      margin-top: 15px;
+      text-align: center;
+    }
+
+    .download a {
+      display: inline-block;
+      padding: 12px 20px;
+      background: #16803c;
+      color: white;
+      text-decoration: none;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h1>🎭 AI Video Face Swap</h1>
+
+    <div class="subtitle">
+      High-quality AI face replacement
+    </div>
+
+    <div class="card">
+      <label>📷 Select Face Photo</label>
+      <input id="sourceImage" type="file" accept="image/*">
+    </div>
+
+    <div class="card">
+      <label>🎬 Select Target Video</label>
+      <input id="targetVideo" type="file" accept="video/*">
+    </div>
+
+    <div class="card">
+      <button id="swapButton">
+        🔄 Face Swap
+      </button>
+
+      <div id="status"></div>
+
+      <video id="resultVideo" controls></video>
+
+      <div class="download" id="downloadBox">
+        <a id="downloadLink" download="face-swap-result.mp4">
+          ⬇️ Download Result
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module">
+
+    import { Client, handle_file } from
+      "https://esm.sh/@gradio/client";
+
+    const sourceImage =
+      document.getElementById("sourceImage");
+
+    const targetVideo =
+      document.getElementById("targetVideo");
+
+    const swapButton =
+      document.getElementById("swapButton");
+
+    const status =
+      document.getElementById("status");
+
+    const resultVideo =
+      document.getElementById("resultVideo");
+
+    const downloadBox =
+      document.getElementById("downloadBox");
+
+    const downloadLink =
+      document.getElementById("downloadLink");
+
+
+    swapButton.addEventListener("click", async () => {
+
+      if (!sourceImage.files[0]) {
+        status.textContent = "⚠️ ಮೊದಲು Face Photo ಆಯ್ಕೆ ಮಾಡಿ.";
+        return;
+      }
+
+      if (!targetVideo.files[0]) {
+        status.textContent = "⚠️ ಮೊದಲು Target Video ಆಯ್ಕೆ ಮಾಡಿ.";
+        return;
+      }
+
+      swapButton.disabled = true;
+      status.textContent = "⏳ Processing... ದಯವಿಟ್ಟು ಕಾಯಿರಿ.";
+
+      resultVideo.style.display = "none";
+      downloadBox.style.display = "none";
+
+      try {
+
+        const client = await Client.connect(
+          "dream2589632147/Dream-Video-Face-Swap-ZeroGPU"
+        );
+
+        status.textContent =
+          "🚀 Face Swap engine ಕೆಲಸ ಮಾಡುತ್ತಿದೆ...";
+
+        const result = await client.predict(
+          "/swap_video",
+          {
+            source_image: await handle_file(
+              sourceImage.files[0]
+            ),
+
+            target_video: await handle_file(
+              targetVideo.files[0]
+            ),
+
+            target_face_index: 1,
+
+            clip_length: 10,
+
+            output_resolution: "1080p",
+
+            quality_mode:
+              "Best quality — HyperSwap 256 + GFPGAN 512",
+
+            keep_audio: true,
+
+            add_watermark: true,
+
+            consent: true
+          }
+        );
+
+        console.log(result);
+
+        const output = result.data[0];
+
+        let videoUrl;
+
+        if (typeof output === "string") {
+          videoUrl = output;
+        } else if (output.url) {
+          videoUrl = output.url;
+        } else if (output.path) {
+          videoUrl = output.path;
+        }
+
+        if (!videoUrl) {
+          throw new Error(
+            "Output video URL ಸಿಗಲಿಲ್ಲ."
+          );
+        }
+
+        resultVideo.src = videoUrl;
+        resultVideo.style.display = "block";
+
+        downloadLink.href = videoUrl;
+        downloadBox.style.display = "block";
+
+        status.textContent =
+          "✅ Face Swap ಪೂರ್ಣಗೊಂಡಿದೆ!";
+
+      } catch (error) {
+
+        console.error(error);
+
+        status.textContent =
+          "❌ Error: " + error.message;
+
+      }
+
+      swapButton.disabled = false;
+
+    });
+
+  </script>
+
+</body>
+  </html>
